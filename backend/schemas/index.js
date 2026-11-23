@@ -54,6 +54,7 @@ const cadastroSchema = z.object({
   password: senha,
   bio: z
     .string({ error: 'bio inválida.' })
+    .trim()
     .max(300, 'A bio deve ter no máximo 300 caracteres.')
     .nullish(),
   nome: z
@@ -91,6 +92,7 @@ const atualizarUsuarioSchema = z
     username: username.optional(),
     bio: z
       .string({ error: 'bio inválida.' })
+      .trim()
       .max(300, 'A bio deve ter no máximo 300 caracteres.')
       .nullish(),
     avatarUrl: z
@@ -138,6 +140,7 @@ const reviewSchema = z.object({
     .max(5, 'A nota deve estar entre 0 e 5.'),
   texto: z
     .string({ error: 'texto inválido.' })
+    .trim()
     .max(2000, 'O texto deve ter no máximo 2000 caracteres.')
     .optional(),
 });
@@ -154,6 +157,7 @@ const atualizarReviewSchema = z
       .optional(),
     texto: z
       .string({ error: 'texto inválido.' })
+      .trim()
       .max(2000, 'O texto deve ter no máximo 2000 caracteres.')
       .optional(),
   })
@@ -171,6 +175,7 @@ const listaSchema = z.object({
     .max(100, 'O nome da lista deve ter no máximo 100 caracteres.'),
   descricao: z
     .string({ error: 'descrição inválida.' })
+    .trim()
     .max(300, 'A descrição deve ter no máximo 300 caracteres.')
     .nullish(),
 });

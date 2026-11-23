@@ -14,14 +14,19 @@ const livroRoutes = require('./routes/livroRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const listaRoutes = require('./routes/listaRoutes');
 const salvoRoutes = require('./routes/salvoRoutes');
+const sanitizarEntradas = require('./middleware/sanitizarEntradas');
 
 const app = express();
+
+// Query sem objetos aninhados: evita ?campo[$ne]=valor chegar ao Mongoose.
+app.set('query parser', 'simple');
 
 // Sem isso, o navegador bloqueia por padrão chamadas feitas
 // de um front-end (ex: http://localhost:5173, o React) para
 // um back-end em outra porta (ex: http://localhost:3000).
 app.use(cors());
 app.use(express.json());
+app.use(sanitizarEntradas);
 
 // Rota simples só para confirmar que o servidor está de pé.
 app.get('/', (req, res) => {

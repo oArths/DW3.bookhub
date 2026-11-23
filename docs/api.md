@@ -156,6 +156,9 @@ Remove o bookmark. Sucesso: `204`; `404` se o livro não estiver salvo.
 
 ## Segurança e limitações do contrato
 
+- O projeto usa MongoDB via Mongoose, não SQL: não há concatenação de queries.
+- Rotas com corpo validam tipos e tamanhos com Zod; campos de texto passam por `trim`. Um middleware remove chaves com `$` ou `.` dos corpos JSON (operadores/caminhos do MongoDB) e o parser de query é `simple`, sem objetos aninhados.
+- Textos são renderizados pelo React, que escapa HTML; o backend não remove tags, apenas normaliza e limita o tamanho.
 - `cors()` está aberto sem lista de origens no servidor atual.
 - Não há middleware de autenticação/autorização. Rotas recebem IDs de usuário no corpo ou query e não os vinculam a uma identidade verificada. A verificação de dono de lista compara com o ID fornecido pelo próprio cliente.
 - O frontend guarda o `_id` do usuário numa propriedade de estado chamada `token`, mas esse valor não é um token assinado e o backend não o valida.
