@@ -245,7 +245,7 @@ export default function LivroDetalhes({
   }
 
   async function adicionarAEstante() {
-    if (!user || !shelfListId) return;
+    if (!user || !shelfListId || !book) return;
 
     setShelfSaving(true);
     setShelfError("");
