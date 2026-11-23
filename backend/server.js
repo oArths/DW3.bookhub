@@ -13,6 +13,7 @@ const usuarioRoutes = require('./routes/usuarioRoutes');
 const livroRoutes = require('./routes/livroRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const listaRoutes = require('./routes/listaRoutes');
+const salvoRoutes = require('./routes/salvoRoutes');
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use('/usuarios', usuarioRoutes);
 app.use('/livros', livroRoutes);
 app.use('/reviews', reviewRoutes);
 app.use('/listas', listaRoutes);
+app.use('/salvos', salvoRoutes);
 
 const PORT = process.env.PORT || 3000;
 conectarBancoDeDados().then(() => {

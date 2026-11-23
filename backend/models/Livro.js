@@ -8,6 +8,8 @@ const livroSchema = new mongoose.Schema({
 
   titulo: { type: String, required: true, trim: true },
 
+  autor: { type: String, default: '', trim: true },
+
   capaUrl: { type: String, default: '' },
 }, {
   timestamps: true,

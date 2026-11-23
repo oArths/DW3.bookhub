@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Bookmark } from "lucide-react"
-import { Link } from "react-router-dom";
 import SearchBooks from "../../components/SearchBooks";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
-import { useRequireAuth } from "../../hooks/useRequireAuth";
+import BookCard from "../../components/BookCard";
+import { useSavedBooks } from "../../hooks/useSavedBooks";
 import type { Book } from "../../data/books";
 import {
   getTrendingBooks,
@@ -32,63 +31,6 @@ const DEFAULT_CATEGORY = "Ficção";
 
 const booksPerPage = 8;
 
-function BookCard({ book }: { book: Book }) {
-  const [added, setAdded] = useState(false);
-  const { requireAuth } = useRequireAuth();
-
-  function toggleAdded() {
-    if (!requireAuth("Você precisa estar logado para adicionar livros à sua estante.")) return;
-    setAdded((current) => !current);
-  }
-
-  return (
-    <article className="flex flex-col overflow-hidden rounded-md border border-slate-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link
-        to={`/livros/${book.id}`}
-        aria-label={`Ver detalhes de ${book.title}`}
-        className="group flex h-28 items-center justify-center bg-slate-50 sm:h-36"
-      >
-        {book.cover ? (
-          <img
-            src={book.cover}
-            alt={`Capa de ${book.title}`}
-            loading="lazy"
-            className="h-full w-full object-contain p-2"
-          />
-        ) : (
-          <span className="px-2 text-center text-[10px] text-slate-300 transition group-hover:text-violet-400">
-            Capa do livro
-          </span>
-        )}
-      </Link>
-      <div className="flex flex-1 flex-col p-3 gap-1">
-        <Link to={`/livros/${book.id}`} className="truncate text-[16px] font-medium text-slate-900 hover:text-violet-700">
-          {book.title}
-        </Link>
-        <p className="mt-0.5 truncate text-[14px] text-slate-500">
-          {book.author}
-          {book.genres[0] ? ` · ${book.genres[0]}` : ""}
-          {book.rating > 0 ? ` · ★ ${book.rating.toFixed(1)}` : ""}
-        </p>
-        <div className="flex flex-row items-center justify-between gap-1">
-          <Link
-            className={` rounded-md cursor-pointer px-2 py-1.5 text-[10px] bg-violet-700 font-semibold w-full text-center text-white transition-all hover:scale-[102%]
-  `} to={`/livros/${book.id}`}>
-
-            Ver mais
-          </Link>
-          <button type="button"
-            onClick={toggleAdded}
-            aria-pressed={added}
-            className={`   rounded-md cursor-pointer transition-all hover:scale-[102%] bg-transparent" `}>
-            <Bookmark size={24} className={`${added ? "stroke-red-600 fill-red-600" : "stroke-gray-500"} `} strokeWidth={1.5} />
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function BookCardSkeleton() {
   return (
     <div className="flex flex-col overflow-hidden rounded-md border border-slate-100 bg-white shadow-sm">
@@ -103,6 +45,7 @@ function BookCardSkeleton() {
 }
 
 export default function Catalogo() {
+  const { isSaved, toggleSaved } = useSavedBooks();
   const [category, setCategory] = useState(DEFAULT_CATEGORY);
   const [sort, setSort] = useState<OpenLibrarySort>("relevance");
   const [page, setPage] = useState(1);
@@ -246,7 +189,14 @@ export default function Catalogo() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-busy={loading}>
               {loading
                 ? Array.from({ length: booksPerPage }, (_, index) => <BookCardSkeleton key={index} />)
-                : books.map((book) => <BookCard key={book.id} book={book} />)}
+                : books.map((book) => (
+                    <BookCard
+                      key={book.id}
+                      book={book}
+                      saved={isSaved(book.id)}
+                      onToggleSaved={() => toggleSaved(book)}
+                    />
+                  ))}
             </div>
 
             {showEmptyState && (

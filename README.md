@@ -20,10 +20,10 @@ Aplicação para descobrir livros, organizar uma coleção de leitura e avaliar 
 
 ## Estado das funcionalidades
 
-O catálogo e a busca visual usam a Open Library diretamente pelo frontend. A API Express também oferece uma busca independente na Penguin Random House. A coleção da rota `/colecao` e o formulário de avaliação na tela do livro são demonstrações locais: não gravam no MongoDB. As rotas de listas e reviews descritas na API persistem dados no backend, mas ainda não estão conectadas a essas demonstrações do frontend.
+O catálogo e a busca visual usam a Open Library diretamente pelo frontend. A API Express também oferece uma busca independente na Penguin Random House. Livros salvos, coleções e avaliações são gravados no MongoDB e vinculados ao usuário; as rotas estão descritas em [API](docs/api.md).
 
 O projeto não implementa autenticação por token no backend. O login valida e retorna o usuário, mas não emite JWT nem sessão autenticada; consulte os avisos de segurança na [documentação da API](docs/api.md) antes de expor o serviço publicamente.
 
 ## Desenvolvimento
 
-Consulte o [manual de utilização](docs/manual-usuario.md) para iniciar a aplicação. O frontend atualmente possui uma importação de desenvolvimento que aponta para um componente ausente (`BookCard.example`); até que ela seja corrigida, o comando de build não conclui.
+Consulte o [manual de utilização](docs/manual-usuario.md) para iniciar a aplicação.

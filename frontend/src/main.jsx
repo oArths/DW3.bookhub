@@ -13,7 +13,6 @@ import LivroDetalhes from "./pages/livroDetalhes";
 import Catalogo from "./pages/catalogo";
 import Colecao from "./pages/colecao";
 import { ProtectedRoute } from "./route/protectedRoute";
-import BookCardExample from "./components/BookCard.example";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -22,7 +21,6 @@ createRoot(document.getElementById("root")).render(
         <Route path="/" element={<Catalogo />} />
         <Route path="/catalogo" element={<Catalogo />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/colecao" element={<Colecao />} />
         <Route path="/livros/:id" element={<LivroDetalhes />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
@@ -31,11 +29,10 @@ createRoot(document.getElementById("root")).render(
         {import.meta.env.DEV && (
           <Route path="/dev/livros/:id" element={<LivroDetalhes />} />
         )}
-        {import.meta.env.DEV && (
-         <Route path="/dev/book-card" element={<BookCardExample />} />
-        )}
+
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
+          <Route path="/colecao" element={<Colecao />} />
         </Route>
       </Routes>
       <ToastContainer

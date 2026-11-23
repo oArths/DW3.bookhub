@@ -9,8 +9,8 @@ export interface ReviewSubmission {
 }
 
 interface ReviewFormProps {
-  /** Retorne `false` para indicar que o envio foi bloqueado (ex.: usuário não logado). */
-  onSubmit: (review: ReviewSubmission) => boolean | void;
+  /** Retorne `false` para indicar que o envio falhou ou foi bloqueado (ex.: usuário não logado). */
+  onSubmit: (review: ReviewSubmission) => boolean | void | Promise<boolean | void>;
 }
 
 export default function ReviewForm({ onSubmit }: ReviewFormProps) {
@@ -19,8 +19,9 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     // Mesma validação da API (Zod). A mensagem aparece no toast e inline.
@@ -32,16 +33,21 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
       return;
     }
 
-    const accepted = onSubmit({
-      rating: resultado.data.nota,
-      comment: (resultado.data.texto ?? "").trim(),
-    });
-    if (accepted === false) {
-      setSubmitted(false);
-      return;
+    setSending(true);
+    try {
+      const accepted = await onSubmit({
+        rating: resultado.data.nota,
+        comment: (resultado.data.texto ?? "").trim(),
+      });
+      if (accepted === false) {
+        setSubmitted(false);
+        return;
+      }
+      setError("");
+      setSubmitted(true);
+    } finally {
+      setSending(false);
     }
-    setError("");
-    setSubmitted(true);
   }
 
   const displayedRating = hoveredRating || rating;
@@ -95,18 +101,19 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
         className="mt-1 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[10px] text-slate-400">Demonstração: a avaliação ainda não é salva no servidor.</p>
+        <p className="text-[10px] text-slate-400">Sua nota ajuda outros leitores.</p>
         <button
           type="submit"
-          className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+          disabled={sending}
+          className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-50"
         >
-          Enviar avaliação
+          {sending ? "Enviando..." : "Enviar avaliação"}
         </button>
       </div>
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
       {submitted && (
         <p className="mt-2 text-xs text-emerald-700" role="status">
-          Avaliação registrada nesta demonstração; ela não foi salva no servidor.
+          Avaliação enviada.
         </p>
       )}
     </form>

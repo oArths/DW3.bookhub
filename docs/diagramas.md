@@ -15,17 +15,14 @@ flowchart LR
   Resend[Resend]
 
   Browser --> Frontend
-  Frontend -->|REST JSON: usuários, perfil| API
-  Frontend -->|REST JSON: serviços configurados| API
+  Frontend -->|REST JSON: usuários, perfil, salvos, listas, reviews| API
   Frontend -->|HTTPS: catálogo e detalhes| OpenLibrary
-  Frontend -.->|coleção de demonstração| LocalStorage[(localStorage)]
-  Frontend -.->|avaliação de demonstração| DemoReview[Estado da tela]
   API --> Mongo
   API -->|busca /livros/busca| PRH
   API -->|código de recuperação| Resend
 ```
 
-Observação: embora existam rotas de reviews e listas, a coleção e o formulário de review exibidos no frontend ainda não as utilizam.
+Observação: o frontend usa as rotas de reviews, listas e salvos; livros vindos da Open Library são gravados em `POST /livros` antes de salvar, colecionar ou avaliar.
 
 ## Modelo de dados (ER)
 
@@ -49,6 +46,7 @@ erDiagram
     ObjectId _id
     string idExterno UK
     string titulo
+    string autor
     string capaUrl
     date createdAt
     date updatedAt
@@ -58,7 +56,13 @@ erDiagram
     ObjectId usuarioId FK
     string nome
     string descricao
-    ObjectId[] livroIds
+    date createdAt
+    date updatedAt
+  }
+  SALVO {
+    ObjectId _id
+    ObjectId usuarioId FK
+    ObjectId livroId FK
     date createdAt
     date updatedAt
   }
@@ -95,12 +99,13 @@ erDiagram
   USUARIO ||--o{ LISTA_LIVRO : dono
   USUARIO ||--o{ REVIEW : escreve
   LIVRO ||--o{ REVIEW : recebe
+  USUARIO ||--o{ SALVO : salva
+  LIVRO ||--o{ SALVO : salvo_como
   USUARIO ||--o{ SEGUE : seguidor
   USUARIO ||--o{ SEGUE : seguido
-  LISTA }o--o{ LIVRO : livroIds_nao_usado_pelas_rotas
 ```
 
-As referências são ObjectIds do MongoDB; o Mongoose `ref` dá suporte a `populate()`, mas não é uma chave estrangeira com integridade relacional automática. O campo `LISTA.livroIds` está no schema, enquanto as rotas persistem a relação em `LISTA_LIVRO`.
+As referências são ObjectIds do MongoDB; o Mongoose `ref` dá suporte a `populate()`, mas não é uma chave estrangeira com integridade relacional automática. A associação livro–coleção é persistida em `LISTA_LIVRO`; os bookmarks ficam em `SALVO`.
 
 ## Fluxo de recuperação de senha
 
@@ -135,10 +140,11 @@ flowchart TD
   A[Entrar no catálogo] --> B[Buscar / abrir livro]
   B --> C[Open Library]
   B --> D{Ação}
-  D -->|Adicionar ou editar item| E[Minha coleção]
-  E --> F[(localStorage do navegador)]
-  D -->|Enviar review| G[Formulário demonstrativo]
-  G --> H[Estado da tela; não persiste]
-  I[Consumidor da API] --> J[POST /reviews ou /listas]
-  J --> K[(MongoDB)]
+  D -->|Salvar bookmark| E[POST /livros + /salvos]
+  D -->|Adicionar à estante| F[POST /livros + /listas/:id/livros]
+  D -->|Enviar review| G[POST /livros + /reviews]
+  E --> K[(MongoDB)]
+  F --> K
+  G --> K
+  K --> H[Perfil: livros salvos, coleções e resenhas]
 ```

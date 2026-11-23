@@ -20,7 +20,7 @@ router.post('/', validarCorpo(reviewSchema), async (req, res) => {
 router.get('/usuario/:usuarioId', async (req, res) => {
   try {
     const reviews = await Review.find({ usuarioId: req.params.usuarioId })
-      .populate('livroId', 'titulo capaUrl idExterno')
+      .populate('livroId', 'titulo capaUrl idExterno autor')
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (erro) {

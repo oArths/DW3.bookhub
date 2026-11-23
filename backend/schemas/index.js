@@ -115,6 +115,11 @@ const livroSchema = z.object({
     .trim()
     .min(1, 'titulo é obrigatório.')
     .max(300, 'titulo muito longo.'),
+  autor: z
+    .string({ error: 'autor inválido.' })
+    .trim()
+    .max(200, 'autor muito longo.')
+    .optional(),
   capaUrl: z
     .string({ error: 'capaUrl inválida.' })
     .trim()
@@ -158,6 +163,12 @@ const adicionarLivroListaSchema = z.object({
   statusLeitura: statusLeitura.optional(),
 });
 
+// POST /salvos
+const salvoSchema = z.object({
+  usuarioId: objectId,
+  livroId: objectId,
+});
+
 // PATCH /listas/:listaId/livros/:livroId
 const atualizarStatusSchema = z.object({
   usuarioId: objectId,
@@ -199,4 +210,5 @@ module.exports = {
   listaSchema,
   adicionarLivroListaSchema,
   atualizarStatusSchema,
+  salvoSchema,
 };

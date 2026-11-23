@@ -93,7 +93,7 @@ router.post('/:listaId/livros', validarCorpo(adicionarLivroListaSchema), async (
 router.get('/livros/usuario/:usuarioId', async (req, res) => {
   try {
     const itens = await ListaLivro.find({ usuarioId: req.params.usuarioId })
-      .populate('livroId', 'titulo capaUrl idExterno')
+      .populate('livroId', 'titulo capaUrl idExterno autor')
       .populate('listaId', 'nome')
       .sort({ adicionadoEm: -1 });
     res.json(itens);
@@ -113,7 +113,7 @@ router.get('/:listaId/livros', async (req, res) => {
       filtro.statusLeitura = req.query.status;
     }
     const itens = await ListaLivro.find(filtro)
-      .populate('livroId', 'titulo capaUrl idExterno')
+      .populate('livroId', 'titulo capaUrl idExterno autor')
       .sort({ adicionadoEm: -1 });
     res.json(itens);
   } catch (erro) {

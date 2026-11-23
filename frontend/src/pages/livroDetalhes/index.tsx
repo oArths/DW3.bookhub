@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import axios from "axios";
 import type { Book } from "../../data/books";
 import { getBookById, getSuggestions } from "../../services/api_openlibery";
+import {
+  addBookToList,
+  createReview,
+  ensureBook,
+  getUserLists,
+  STATUS_LABELS,
+  type Lista,
+  type StatusLeitura,
+} from "../../services/livros";
 import { useRequireAuth } from "../../hooks/useRequireAuth";
+import { useSavedBooks } from "../../hooks/useSavedBooks";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import ReviewForm from "../../components/ReviewForm";
+import CollectionForm from "../../components/CollectionForm";
+import { toastSuccess, toastWarn } from "../../utils/toast";
 import { Bookmark } from "lucide-react";
 
 interface BookDetailsProps {
@@ -111,11 +124,17 @@ export default function LivroDetalhes({
   const [suggestions, setSuggestions] = useState<Book[]>(providedSuggestions ?? []);
   const [loading, setLoading] = useState(!providedBook && Boolean(id));
   const [error, setError] = useState("");
-  const [wantsToRead, setWantsToRead] = useState(false);
-  const [hasRead, setHasRead] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [userRating, setUserRating] = useState<number | null>(null);
-  const { requireAuth } = useRequireAuth();
+  const { requireAuth, user } = useRequireAuth();
+  const { isSaved, toggleSaved } = useSavedBooks();
+
+  // Modal "Adicionar à estante": escolhe coleção e status de leitura.
+  const [shelfOpen, setShelfOpen] = useState(false);
+  const [shelfLists, setShelfLists] = useState<Lista[]>([]);
+  const [shelfListId, setShelfListId] = useState("");
+  const [shelfStatus, setShelfStatus] = useState<StatusLeitura>("quero_ler");
+  const [shelfSaving, setShelfSaving] = useState(false);
+  const [shelfError, setShelfError] = useState("");
 
   const missingId = !providedBook && !id;
 
@@ -174,13 +193,51 @@ export default function LivroDetalhes({
       </div>
     );
   }
-  const [added, setAdded] = useState(false);
 
-
-  function toggleAdded() {
+  async function abrirEstante() {
     if (!requireAuth("Você precisa estar logado para adicionar livros à sua estante.")) return;
-    setAdded((current) => !current);
+    if (!user) return;
+
+    setShelfOpen(true);
+    setShelfError("");
+    try {
+      const listas = await getUserLists(user._id);
+      setShelfLists(listas);
+      setShelfListId((atual) => atual || listas[0]?._id || "");
+    } catch {
+      setShelfError("Não foi possível carregar suas coleções.");
+    }
   }
+
+  async function adicionarAEstante() {
+    if (!user || !shelfListId) return;
+
+    setShelfSaving(true);
+    setShelfError("");
+    try {
+      const livro = await ensureBook(book);
+      await addBookToList(shelfListId, {
+        usuarioId: user._id,
+        livroId: livro._id,
+        statusLeitura: shelfStatus,
+      });
+      toastSuccess("Livro adicionado à sua estante.");
+      setShelfOpen(false);
+    } catch (error) {
+      const jaEsta =
+        axios.isAxiosError<{ erro?: string }>(error) && error.response?.status === 409;
+
+      if (jaEsta) {
+        toastWarn("Este livro já está nesta coleção.");
+        setShelfOpen(false);
+      } else {
+        setShelfError("Não foi possível adicionar o livro. Tente novamente.");
+      }
+    } finally {
+      setShelfSaving(false);
+    }
+  }
+
   const details: [string, string][] = [
     ["Editora", book.publisher],
     ["Publicação", book.publicationDate],
@@ -189,21 +246,6 @@ export default function LivroDetalhes({
     ["ISBN", book.isbn],
     ["Categorias", book.genres.length ? book.genres.join(", ") : "Não informado"],
   ];
-
-  function toggleWantsToRead() {
-    if (!requireAuth("Você precisa estar logado para adicionar livros à sua estante.")) return;
-    setWantsToRead((current) => !current);
-  }
-
-  function toggleHasRead() {
-    if (!requireAuth("Você precisa estar logado para marcar um livro como lido.")) return;
-    setHasRead((current) => !current);
-  }
-
-  function toggleSaved() {
-    if (!requireAuth("Você precisa estar logado para salvar livros.")) return;
-    setSaved((current) => !current);
-  }
 
   return (
     <div id="topo" className="min-h-screen bg-white font-sans text-slate-900">
@@ -305,29 +347,33 @@ export default function LivroDetalhes({
                   </dl>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={toggleWantsToRead}
-                    aria-pressed={wantsToRead}
-                    className={`rounded-lg px-4 py-2 text-xs font-semibold text-white transition ${wantsToRead ? "bg-emerald-600 hover:bg-emerald-700" : "bg-violet-700 hover:bg-violet-800"
-                      }`}
+                    onClick={abrirEstante}
+                    className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-800"
                   >
-                    {wantsToRead ? "Adicionado à estante" : "Adicionar à estante"}
+                    Adicionar à estante
                   </button>
                   <button
                     type="button"
-                    onClick={toggleHasRead}
-                    aria-pressed={hasRead}
-                    className="rounded-lg border border-violet-300 px-4 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50"
+                    onClick={() =>
+                      toggleSaved({
+                        id: book.id,
+                        title: book.title,
+                        cover: book.cover,
+                        author: book.author,
+                      })
+                    }
+                    aria-pressed={isSaved(book.id)}
+                    aria-label={isSaved(book.id) ? "Remover dos livros salvos" : "Salvar livro"}
+                    className="cursor-pointer rounded-md bg-transparent p-1 transition-all hover:scale-[102%]"
                   >
-                    {hasRead ? "Marcar como não lido" : "Marcar como lido"}
-                  </button>
-                  <button type="button"
-                    onClick={toggleAdded}
-                    aria-pressed={added}
-                    className={`   rounded-md cursor-pointer transition-all hover:scale-[102%] bg-transparent" `}>
-                    <Bookmark size={24} className={`${added ? "stroke-red-600 fill-red-600" : "stroke-gray-500"} `} strokeWidth={1.5} />
+                    <Bookmark
+                      size={24}
+                      className={isSaved(book.id) ? "fill-red-600 stroke-red-600" : "stroke-gray-500"}
+                      strokeWidth={1.5}
+                    />
                   </button>
                 </div>
               </div>
@@ -338,7 +384,7 @@ export default function LivroDetalhes({
         <section id="detalhes" className="mx-auto max-w-6xl px-5 py-8">
           <div className="mb-4">
             <h2 className="text-base font-bold">Detalhes do livro</h2>
-            <p className="mt-1 text-[11px] text-slate-500">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+            <p className="mt-1 text-[11px] text-slate-500">Tudo o que sabemos sobre esta obra.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-[1fr_280px]">
             <article className="rounded-xl border border-slate-200 bg-violet-50/40 p-4">
@@ -378,9 +424,24 @@ export default function LivroDetalhes({
             </aside>
             <div className="md:col-span-2">
               <ReviewForm
-                onSubmit={({ rating }) => {
+                onSubmit={async ({ rating, comment }) => {
                   if (!requireAuth("Você precisa estar logado para avaliar um livro.")) return false;
-                  setUserRating(rating);
+                  if (!user) return false;
+
+                  try {
+                    const livro = await ensureBook(book);
+                    await createReview({
+                      usuarioId: user._id,
+                      livroId: livro._id,
+                      nota: rating,
+                      texto: comment,
+                    });
+                    setUserRating(rating);
+                    return true;
+                  } catch {
+                    toastWarn("Não foi possível enviar sua avaliação. Tente novamente.");
+                    return false;
+                  }
                 }}
               />
             </div>
@@ -426,6 +487,102 @@ export default function LivroDetalhes({
           </div>
         </section>
       </main>
+
+      {shelfOpen && (
+        <div
+          className="fixed inset-0 z-30 grid place-items-center overflow-y-auto bg-slate-950/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !shelfSaving) setShelfOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shelf-title"
+            className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl"
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 id="shelf-title" className="text-base font-bold">Adicionar à estante</h2>
+                <p className="mt-1 text-xs text-slate-500">Escolha a coleção e o status de leitura.</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setShelfOpen(false)}
+                className="rounded px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100"
+              >
+                ×
+              </button>
+            </div>
+
+            {shelfError && (
+              <p className="mb-3 text-xs text-red-600" role="alert">{shelfError}</p>
+            )}
+
+            {shelfLists.length === 0 ? (
+              user && (
+                <CollectionForm
+                  usuarioId={user._id}
+                  onCreated={(lista) => {
+                    setShelfLists([lista]);
+                    setShelfListId(lista._id);
+                  }}
+                />
+              )
+            ) : (
+              <div className="space-y-3">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Coleção
+                  <select
+                    value={shelfListId}
+                    onChange={(event) => setShelfListId(event.target.value)}
+                    disabled={shelfSaving}
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+                  >
+                    {shelfLists.map((lista) => (
+                      <option key={lista._id} value={lista._id}>{lista.nome}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block text-xs font-semibold text-slate-700">
+                  Status
+                  <select
+                    value={shelfStatus}
+                    onChange={(event) => setShelfStatus(event.target.value as StatusLeitura)}
+                    disabled={shelfSaving}
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+                  >
+                    {(["quero_ler", "lendo", "lido"] as StatusLeitura[]).map((status) => (
+                      <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShelfOpen(false)}
+                    disabled={shelfSaving}
+                    className="rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={adicionarAEstante}
+                    disabled={shelfSaving}
+                    className="rounded-md bg-violet-700 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-800 disabled:opacity-50"
+                  >
+                    {shelfSaving ? "Adicionando..." : "Adicionar"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <SiteFooter />
     </div>

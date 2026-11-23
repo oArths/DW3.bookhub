@@ -6,7 +6,7 @@ Contrato extraído de `backend/server.js`, `backend/routes/*.js`, `backend/schem
 
 - Base local: `http://localhost:3000`.
 - JSON: envie `Content-Type: application/json` quando houver corpo.
-- Não há prefixo `/api`: os prefixos reais são `/usuarios`, `/livros`, `/reviews` e `/listas`.
+- Não há prefixo `/api`: os prefixos reais são `/usuarios`, `/livros`, `/reviews`, `/listas` e `/salvos`.
 - IDs internos são ObjectIds MongoDB com 24 caracteres hexadecimais.
 - Falhas de validação Zod retornam `400` com `{ "erro": "...", "erros": [{ "campo": "...", "mensagem": "..." }] }`.
 - Outros erros normalmente retornam JSON `{ "erro": "..." }`; alguns caminhos podem devolver mensagens específicas.
@@ -86,7 +86,7 @@ Buscam respectivamente por identificador externo e `_id` MongoDB. Retornam `200`
 
 ### `POST /livros` — criar ou atualizar referência externa
 
-Corpo: `{ "idExterno": "OL123W", "titulo": "Título", "capaUrl": "https://..." }`. `idExterno` é obrigatório (até 120), `titulo` é obrigatório (até 300), `capaUrl` é opcional (até 500). Faz upsert por `idExterno` e retorna `200` com o livro. Campos `autor`, descrição, ano e gênero não são persistidos pelo esquema atual.
+Corpo: `{ "idExterno": "OL123W", "titulo": "Título", "autor": "Autora", "capaUrl": "https://..." }`. `idExterno` é obrigatório (até 120), `titulo` é obrigatório (até 300), `autor` é opcional (até 200) e `capaUrl` é opcional (até 500). Faz upsert por `idExterno` e retorna `200` com o livro. Descrição, ano e gênero não são persistidos pelo esquema atual.
 
 ## Reviews
 
@@ -98,7 +98,7 @@ Nota é convertida para número e deve ser inteiro entre 0 e 5; comentário opci
 
 ### `GET /reviews/usuario/:usuarioId` e `GET /reviews/livro/:livroId`
 
-Retornam as reviews mais recentes primeiro. A rota por usuário popula `livroId` com `titulo`, `capaUrl` e `idExterno`; a rota por livro popula `usuarioId` com `username` e `avatarUrl`.
+Retornam as reviews mais recentes primeiro. A rota por usuário popula `livroId` com `titulo`, `autor`, `capaUrl` e `idExterno`; a rota por livro popula `usuarioId` com `username` e `avatarUrl`.
 
 ## Listas
 
@@ -116,7 +116,7 @@ Corpo: `{ "usuarioId": "<ObjectId>", "livroId": "<ObjectId>", "statusLeitura": "
 
 ### `GET /listas/livros/usuario/:usuarioId`
 
-Retorna todos os itens de lista do usuário, incluindo livro (`titulo`, `capaUrl`, `idExterno`) e lista (`nome`), mais recentes primeiro.
+Retorna todos os itens de lista do usuário, incluindo livro (`titulo`, `autor`, `capaUrl`, `idExterno`) e lista (`nome`), mais recentes primeiro.
 
 ### `GET /listas/:listaId/livros?status={status}`
 
@@ -130,11 +130,27 @@ Corpo: `{ "usuarioId": "<ObjectId>", "statusLeitura": "lendo" }`. Atualiza statu
 
 Remove o item da lista. `usuarioId` é obrigatório na query e é usado para verificar o dono informado. Sucesso: `204` sem corpo; outros resultados podem ser `400`, `403`, `404` ou `500`.
 
+## Livros salvos
+
+Bookmarks do usuário, independentes das coleções (`/listas`).
+
+### `GET /salvos/usuario/:usuarioId`
+
+Retorna os livros salvos, mais recentes primeiro, com `livroId` populado (`titulo`, `autor`, `capaUrl`, `idExterno`).
+
+### `POST /salvos`
+
+Corpo: `{ "usuarioId": "<ObjectId>", "livroId": "<ObjectId>" }`. O livro precisa existir (use `POST /livros` antes). É idempotente: salvar de novo não duplica. Retorna `201` com o documento; `404` se o livro não existir.
+
+### `DELETE /salvos/:usuarioId/:livroId`
+
+Remove o bookmark. Sucesso: `204`; `404` se o livro não estiver salvo.
+
 ## Segurança e limitações do contrato
 
 - `cors()` está aberto sem lista de origens no servidor atual.
 - Não há middleware de autenticação/autorização. Rotas recebem IDs de usuário no corpo ou query e não os vinculam a uma identidade verificada. A verificação de dono de lista compara com o ID fornecido pelo próprio cliente.
 - O frontend guarda o `_id` do usuário numa propriedade de estado chamada `token`, mas esse valor não é um token assinado e o backend não o valida.
 - Não há endpoints de seguir/deixar de seguir, apesar do modelo `Segue`.
-- O frontend usa Open Library diretamente para seu catálogo. Suas telas de coleção e formulário de review são demonstrações locais e não consomem os endpoints de listas/reviews.
+- O frontend usa Open Library diretamente para catálogo e detalhe; ao salvar, colecionar ou avaliar, ele primeiro faz upsert do livro em `POST /livros` para obter o ObjectId interno.
 - A documentação não promete JWT, OAuth, prefixo `/api`, sessão ou esquema SQL: nenhum deles corresponde ao backend atual.

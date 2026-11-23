@@ -69,13 +69,19 @@ O backend compara hashes de senha com bcryptjs e não devolve `passwordHash`. A 
 
 O código expira em uma hora e há intervalo mínimo de um minuto para solicitar outro. A recuperação depende da configuração do Resend no backend.
 
-### Minha coleção (demonstração local)
+### Livros salvos
 
-Em `/colecao`, é possível adicionar, editar, remover, filtrar e ordenar livros. Os dados ficam no `localStorage` do navegador (`bookhub.collection.v1`) e a tela começa com livros de exemplo. Limpar os dados do navegador remove as alterações. Essa coleção não é a mesma coisa que as listas persistidas pelo endpoint `/listas`.
+No catálogo, na página do livro e na página de perfil, o ícone de marcador salva ou remove um livro dos seus salvos. O estado fica gravado no MongoDB, vinculado ao seu usuário, e aparece em “Livros salvos” no perfil.
+
+### Minha estante e coleções
+
+Em `/colecao`, escolha uma coleção no seletor para ver os livros dela; é possível buscar, ordenar e remover livros. Coleções são criadas em `/colecao` ou na seção “Coleções de livros” do perfil, sempre com nome (descrição é opcional). Um mesmo livro pode estar em várias coleções, mas não duas vezes na mesma.
+
+Para adicionar um livro a uma coleção, abra a página dele e use “Adicionar à estante”, escolhendo a coleção e o status de leitura (Quero ler, Lendo ou Lido).
 
 ### Detalhes e avaliações
 
-Na página de detalhes, o formulário de avaliação valida uma nota e comentário, mas informa na própria interface que a avaliação é uma demonstração e não é salva no servidor. A API possui endpoints de reviews documentados em [API](api.md), mas o formulário ainda não os utiliza.
+Na página de detalhes, o formulário de avaliação grava a nota e o comentário no MongoDB, vinculados ao seu usuário. As avaliações aparecem em “Resenhas de livros” no perfil.
 
 ## 3. Ajuda e limitações
 

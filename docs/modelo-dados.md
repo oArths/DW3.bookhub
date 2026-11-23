@@ -33,9 +33,10 @@ O código de recuperação é armazenado como string no documento (não há hash
 |---|---|---|
 | `idExterno` | String | Obrigatório, único, `trim`; identificador da fonte externa |
 | `titulo` | String | Obrigatório, `trim` |
+| `autor` | String | Default `""`, `trim` |
 | `capaUrl` | String | Default `""` |
 
-A rota `POST /livros` aceita `idExterno` (máximo 120), `titulo` (máximo 300) e `capaUrl` (máximo 500). Ela faz upsert pelo `idExterno`.
+A rota `POST /livros` aceita `idExterno` (máximo 120), `titulo` (máximo 300), `autor` (máximo 200) e `capaUrl` (máximo 500). Ela faz upsert pelo `idExterno`.
 
 ### `reviews` — modelo `Review`
 
@@ -55,9 +56,8 @@ A rota `POST /livros` aceita `idExterno` (máximo 120), `titulo` (máximo 300) e
 | `usuarioId` | ObjectId | Obrigatório; referência a `Usuario` |
 | `nome` | String | Obrigatório |
 | `descricao` | String | Default `""` |
-| `livroIds` | Array de ObjectId | Referências a `Livro`; default vazio |
 
-As rotas atuais guardam a associação dos livros na coleção `listalivros`; `livroIds` existe no esquema, mas não é atualizado por essas rotas.
+A associação dos livros à lista fica na coleção `listalivros`; `Lista` não guarda array de livros.
 
 ### `listalivros` — modelo `ListaLivro`
 
@@ -73,6 +73,17 @@ Cada documento representa um livro associado a uma lista.
 
 Status aceitos: `quero_ler`, `lendo`, `lido`, `abandonado`. Índices: `{ listaId: 1, livroId: 1 }` único, impedindo duplicar um livro na mesma lista; `{ usuarioId: 1, statusLeitura: 1 }`.
 
+### `salvos` — modelo `Salvo`
+
+Bookmark de um livro para o usuário, independente das coleções.
+
+| Campo | Tipo | Regras/default |
+|---|---|---|
+| `usuarioId` | ObjectId | Obrigatório; referência a `Usuario` |
+| `livroId` | ObjectId | Obrigatório; referência a `Livro` |
+
+Índice único `{ usuarioId: 1, livroId: 1 }`.
+
 ### `segues` — modelo `Segue`
 
 | Campo | Tipo | Regras/default |
@@ -85,8 +96,9 @@ Status aceitos: `quero_ler`, `lendo`, `lido`, `abandonado`. Índices: `{ listaId
 ## Referências e limites
 
 - `Review.usuarioId` → `Usuario`; `Review.livroId` → `Livro`.
-- `Lista.usuarioId` → `Usuario`; `Lista.livroIds[]` → `Livro` (campo definido, mas não usado pelas rotas).
+- `Lista.usuarioId` → `Usuario`.
 - `ListaLivro.listaId` → `Lista`; `ListaLivro.usuarioId` → `Usuario`; `ListaLivro.livroId` → `Livro`.
+- `Salvo.usuarioId` → `Usuario`; `Salvo.livroId` → `Livro`.
 - `Segue.seguidorId` e `Segue.seguidoId` → `Usuario`.
 - `ref` permite `populate()`; não cria integridade referencial automática como uma chave estrangeira SQL.
 - Não há índice de expiração TTL para os códigos de recuperação nem índices adicionais além dos documentados.

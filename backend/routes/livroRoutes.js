@@ -59,14 +59,14 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /livros -> salva a referência de um livro vindo da API externa.
-// Se o idExterno já existir, atualiza título e capa em vez de duplicar.
+// Se o idExterno já existir, atualiza título, autor e capa em vez de duplicar.
 router.post('/', validarCorpo(livroSchema), async (req, res) => {
   try {
-    const { idExterno, titulo, capaUrl } = req.body;
+    const { idExterno, titulo, autor, capaUrl } = req.body;
 
     const livro = await Livro.findOneAndUpdate(
       { idExterno },
-      { $set: { titulo, capaUrl: capaUrl || '' } },
+      { $set: { titulo, autor: autor || '', capaUrl: capaUrl || '' } },
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
 

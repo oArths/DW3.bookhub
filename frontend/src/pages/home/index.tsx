@@ -1,23 +1,27 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import AvatarPicker from "../../components/AvatarPicker";
+import BookCard from "../../components/BookCard";
+import CollectionForm from "../../components/CollectionForm";
 import { useSession } from "../../store/session";
+import { useSavedBooks } from "../../hooks/useSavedBooks";
 import { updateUser, type ApiError, type UserInputUpdate } from "../../services/userario";
 import {
-  createList,
+  getSavedBooks,
+  getUserListItems,
   getUserLists,
   getUserReviews,
-  getUserSavedBooks,
+  listaIdOf,
   type ItemListaLivro,
   type Lista,
   type Review,
-  type StatusLeitura,
+  type Salvo,
 } from "../../services/livros";
-import { toastSuccess, toastWarn } from "../../utils/toast";
-import { avatarUrlSchema, colecaoFormSchema, nomeSchema, usernameSchema } from "../../utils/validacoes";
+import { toastWarn } from "../../utils/toast";
+import { avatarUrlSchema, nomeSchema, usernameSchema } from "../../utils/validacoes";
 import { validarComErro, validarComToast } from "../../utils/validarComToast";
 import { UserDeafult } from "../../assets";
 
@@ -30,13 +34,6 @@ const NAV_ITEMS: { key: NavKey; label: string; target: string }[] = [
   { key: "colecoes", label: "Coleções de livros", target: "colecoes" },
   { key: "resenhas", label: "Resenhas de livros", target: "resenhas" },
 ];
-
-const STATUS_LABELS: Record<StatusLeitura, string> = {
-  quero_ler: "Quero ler",
-  lendo: "Lendo",
-  lido: "Lido",
-  abandonado: "Abandonado",
-};
 
 function formatDate(iso: string): string {
   const data = new Date(iso);
@@ -239,11 +236,13 @@ export default function Home() {
   const [activeNav, setActiveNav] = useState<NavKey>("informacoes");
 
   const [listas, setListas] = useState<Lista[]>([]);
-  const [livrosSalvos, setLivrosSalvos] = useState<ItemListaLivro[]>([]);
+  const [livrosSalvos, setLivrosSalvos] = useState<Salvo[]>([]);
+  const [itensListas, setItensListas] = useState<ItemListaLivro[]>([]);
   const [resenhas, setResenhas] = useState<Review[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [dataError, setDataError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const { isSaved, toggleSaved } = useSavedBooks();
 
   const [editingField, setEditingField] = useState<"nome" | "username" | null>(null);
   const [draft, setDraft] = useState("");
@@ -254,10 +253,6 @@ export default function Home() {
   const [savingAvatar, setSavingAvatar] = useState(false);
 
   const [novaColecaoAberta, setNovaColecaoAberta] = useState(false);
-  const [novaColecaoNome, setNovaColecaoNome] = useState("");
-  const [novaColecaoDescricao, setNovaColecaoDescricao] = useState("");
-  const [criandoColecao, setCriandoColecao] = useState(false);
-  const [colecaoError, setColecaoError] = useState("");
 
   const userId = user?._id;
 
@@ -271,15 +266,17 @@ export default function Home() {
       setDataError("");
 
       try {
-        const [listasData, salvosData, resenhasData] = await Promise.all([
+        const [listasData, salvosData, itensData, resenhasData] = await Promise.all([
           getUserLists(userId),
-          getUserSavedBooks(userId),
+          getSavedBooks(userId),
+          getUserListItems(userId),
           getUserReviews(userId),
         ]);
 
         if (!active) return;
         setListas(listasData);
         setLivrosSalvos(salvosData);
+        setItensListas(itensData);
         setResenhas(resenhasData);
       } catch {
         if (!active) return;
@@ -294,29 +291,17 @@ export default function Home() {
     };
   }, [userId, reloadKey]);
 
-  const livrosUnicos = useMemo(() => {
-    const vistos = new Set<string>();
-    const resultado: ItemListaLivro[] = [];
-
-    for (const item of livrosSalvos) {
-      const livro = item.livroId;
-      if (!livro || vistos.has(livro._id)) continue;
-      vistos.add(livro._id);
-      resultado.push(item);
-    }
-
-    return resultado;
-  }, [livrosSalvos]);
-
-  const capaPorLivro = useMemo(() => {
-    const mapa = new Map<string, { titulo: string; capaUrl: string }>();
-    for (const item of livrosSalvos) {
-      if (item.livroId) {
-        mapa.set(item.livroId._id, { titulo: item.livroId.titulo, capaUrl: item.livroId.capaUrl });
-      }
+  // Capa e contagem de cada coleção vêm dos itens de `listalivros`.
+  const itensPorLista = useMemo(() => {
+    const mapa = new Map<string, ItemListaLivro[]>();
+    for (const item of itensListas) {
+      const id = listaIdOf(item);
+      const atual = mapa.get(id) ?? [];
+      atual.push(item);
+      mapa.set(id, atual);
     }
     return mapa;
-  }, [livrosSalvos]);
+  }, [itensListas]);
 
   function irParaSecao(item: { key: NavKey; target: string }) {
     setActiveNav(item.key);
@@ -392,41 +377,6 @@ export default function Home() {
       toastWarn("Não foi possível salvar o avatar. Tente novamente.");
     } finally {
       setSavingAvatar(false);
-    }
-  }
-
-  async function criarColecao(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!user) return;
-
-    const resultado = validarComErro(colecaoFormSchema, {
-      nome: novaColecaoNome,
-      descricao: novaColecaoDescricao,
-    });
-
-    if (!resultado.ok) {
-      setColecaoError(resultado.erro);
-      toastWarn(resultado.erro);
-      return;
-    }
-
-    setCriandoColecao(true);
-    try {
-      const lista = await createList({
-        usuarioId: user._id,
-        nome: resultado.data.nome,
-        descricao: (resultado.data.descricao ?? "").trim(),
-      });
-      setListas((current) => [lista, ...current]);
-      setNovaColecaoAberta(false);
-      setNovaColecaoNome("");
-      setNovaColecaoDescricao("");
-      setColecaoError("");
-      toastSuccess("Coleção criada com sucesso.");
-    } catch {
-      setColecaoError("Não foi possível criar a coleção. Tente novamente.");
-    } finally {
-      setCriandoColecao(false);
     }
   }
 
@@ -622,7 +572,7 @@ export default function Home() {
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {dataLoading
                       ? "Carregando..."
-                      : `${livrosUnicos.length} ${livrosUnicos.length === 1 ? "livro salvo" : "livros salvos"} na sua estante.`}
+                      : `${livrosSalvos.length} ${livrosSalvos.length === 1 ? "livro salvo" : "livros salvos"} na sua estante.`}
                   </p>
                 </div>
                 <Link to="/catalogo" className="shrink-0 text-[10px] font-semibold text-violet-700 hover:underline">
@@ -632,7 +582,7 @@ export default function Home() {
 
               {dataLoading ? (
                 <SectionSkeleton />
-              ) : livrosUnicos.length === 0 ? (
+              ) : livrosSalvos.length === 0 ? (
                 <EmptyState>
                   Você ainda não salvou nenhum livro.{" "}
                   <Link to="/catalogo" className="font-semibold text-violet-700 hover:underline">
@@ -640,35 +590,33 @@ export default function Home() {
                   </Link>
                 </EmptyState>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {livrosUnicos.map((item) =>
-                    item.livroId ? (
-                      <Link
-                        key={item._id}
-                        to={`/livros/${item.livroId.idExterno}`}
-                        className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                      >
-                        <div className="flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded bg-slate-50">
-                          {item.livroId.capaUrl ? (
-                            <img
-                              src={item.livroId.capaUrl}
-                              alt={`Capa de ${item.livroId.titulo}`}
-                              loading="lazy"
-                              className="h-full w-full object-contain p-1"
-                            />
-                          ) : (
-                            <span className="text-[9px] text-slate-300">Sem capa</span>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-900">{item.livroId.titulo}</p>
-                          <span className="mt-1 inline-block rounded-full bg-violet-50 px-2 py-0.5 text-[9px] font-semibold text-violet-700">
-                            {STATUS_LABELS[item.statusLeitura]}
-                          </span>
-                        </div>
-                      </Link>
-                    ) : null,
-                  )}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {livrosSalvos.map((salvo) => {
+                    const livro = salvo.livroId;
+                    if (!livro) return null;
+                    const book = {
+                      id: livro.idExterno,
+                      title: livro.titulo,
+                      author: livro.autor,
+                      cover: livro.capaUrl,
+                    };
+
+                    return (
+                      <BookCard
+                        key={salvo._id}
+                        book={book}
+                        saved={isSaved(livro.idExterno)}
+                        onToggleSaved={async () => {
+                          const saved = await toggleSaved(book);
+                          if (saved === false) {
+                            setLivrosSalvos((current) =>
+                              current.filter((item) => item.livroId?.idExterno !== livro.idExterno),
+                            );
+                          }
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -681,10 +629,7 @@ export default function Home() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setNovaColecaoAberta((aberta) => !aberta);
-                    setColecaoError("");
-                  }}
+                  onClick={() => setNovaColecaoAberta((aberta) => !aberta)}
                   className="shrink-0 rounded-lg bg-violet-700 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-violet-800"
                 >
                   + Nova coleção
@@ -692,55 +637,16 @@ export default function Home() {
               </div>
 
               {novaColecaoAberta && (
-                <form
-                  onSubmit={criarColecao}
-                  className="mb-3 rounded-xl border border-violet-100 bg-violet-50/40 p-4"
-                >
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="text-[10px] font-semibold text-slate-500">
-                      Nome da coleção
-                      <input
-                        value={novaColecaoNome}
-                        onChange={(event) => setNovaColecaoNome(event.target.value)}
-                        disabled={criandoColecao}
-                        placeholder="Ex.: Clássicos da literatura"
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-violet-300 disabled:opacity-60"
-                      />
-                    </label>
-                    <label className="text-[10px] font-semibold text-slate-500">
-                      Descrição (opcional)
-                      <input
-                        value={novaColecaoDescricao}
-                        onChange={(event) => setNovaColecaoDescricao(event.target.value)}
-                        disabled={criandoColecao}
-                        placeholder="Sobre o que é essa coleção"
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-violet-300 disabled:opacity-60"
-                      />
-                    </label>
-                  </div>
-                  {colecaoError && (
-                    <p className="mt-2 text-[10px] text-red-600" role="alert">
-                      {colecaoError}
-                    </p>
-                  )}
-                  <div className="mt-3 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setNovaColecaoAberta(false)}
-                      disabled={criandoColecao}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={criandoColecao}
-                      className="rounded-lg bg-violet-700 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-violet-800 disabled:opacity-50"
-                    >
-                      {criandoColecao ? "Criando..." : "Criar coleção"}
-                    </button>
-                  </div>
-                </form>
+                <div className="mb-3">
+                  <CollectionForm
+                    usuarioId={user._id}
+                    onCreated={(lista) => {
+                      setListas((current) => [lista, ...current]);
+                      setNovaColecaoAberta(false);
+                    }}
+                    onCancel={() => setNovaColecaoAberta(false)}
+                  />
+                </div>
               )}
 
               {dataLoading ? (
@@ -750,14 +656,14 @@ export default function Home() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {listas.map((lista) => {
-                    const capa = lista.livroIds
-                      .map((id) => capaPorLivro.get(id))
-                      .find((item) => item?.capaUrl);
+                    const itens = itensPorLista.get(lista._id) ?? [];
+                    const capa = itens.find((item) => item.livroId?.capaUrl)?.livroId;
 
                     return (
-                      <article
+                      <Link
                         key={lista._id}
-                        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+                        to={`/colecao?colecaoId=${lista._id}`}
+                        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                       >
                         <div className="flex h-28 items-center justify-center bg-gradient-to-br from-violet-100 to-violet-50">
                           {capa?.capaUrl ? (
@@ -776,13 +682,13 @@ export default function Home() {
                         <div className="p-3">
                           <p className="truncate text-xs font-bold text-slate-900">{lista.nome}</p>
                           <p className="mt-0.5 text-[10px] text-slate-500">
-                            {lista.livroIds.length} {lista.livroIds.length === 1 ? "livro" : "livros"}
+                            {itens.length} {itens.length === 1 ? "livro" : "livros"}
                           </p>
                           {lista.descricao && (
                             <p className="mt-1 truncate text-[10px] text-slate-400">{lista.descricao}</p>
                           )}
                         </div>
-                      </article>
+                      </Link>
                     );
                   })}
                 </div>
