@@ -29,6 +29,7 @@ router.get('/usuario/:usuarioId', async (req, res) => {
   try {
     const reviews = await Review.find({ usuarioId: req.params.usuarioId })
       .populate('livroId', 'titulo capaUrl idExterno autor')
+      .populate('usuarioId', 'nome username avatarUrl')
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (erro) {
@@ -44,7 +45,7 @@ router.get('/livro/externo/:idExterno', async (req, res) => {
     if (!livro) return res.json([]);
 
     const reviews = await Review.find({ livroId: livro._id })
-      .populate('usuarioId', 'username avatarUrl')
+      .populate('usuarioId', 'nome username avatarUrl')
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (erro) {
@@ -57,7 +58,7 @@ router.get('/livro/externo/:idExterno', async (req, res) => {
 router.get('/livro/:livroId', async (req, res) => {
   try {
     const reviews = await Review.find({ livroId: req.params.livroId })
-      .populate('usuarioId', 'username avatarUrl')
+      .populate('usuarioId', 'nome username avatarUrl')
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (erro) {

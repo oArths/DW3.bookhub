@@ -48,6 +48,7 @@ export interface Salvo {
 /** Usuário que escreveu a review (populate de `usuarioId`). */
 export interface ReviewUser {
   _id: string;
+  nome?: string;
   username: string;
   avatarUrl?: string;
 }
@@ -55,7 +56,7 @@ export interface ReviewUser {
 /** Avaliação escrita pelo usuário. */
 export interface Review {
   _id: string;
-  usuarioId: string | ReviewUser;
+  usuarioId: string | ReviewUser | null;
   livroId: string | LivroResumo | null;
   nota: number;
   texto: string;
@@ -64,7 +65,10 @@ export interface Review {
 
 /** Id do autor da review, aceitando populado ou não. */
 export function reviewUserId(review: Review): string {
-  return typeof review.usuarioId === "string" ? review.usuarioId : review.usuarioId._id;
+  if (!review.usuarioId) return "";
+  return typeof review.usuarioId === "string"
+    ? review.usuarioId
+    : review.usuarioId._id;
 }
 
 /** Livro da review quando veio populado. */
