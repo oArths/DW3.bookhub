@@ -96,9 +96,17 @@ Corpo: `{ "usuarioId": "<ObjectId>", "livroId": "<ObjectId>", "nota": 5, "texto"
 
 Nota é convertida para número e deve ser inteiro entre 0 e 5; comentário opcional de até 2.000 caracteres. Retorna `201` com documento criado. O backend não verifica autenticação nem a existência referencial dos IDs antes da gravação.
 
-### `GET /reviews/usuario/:usuarioId` e `GET /reviews/livro/:livroId`
+### `GET /reviews/usuario/:usuarioId`, `GET /reviews/livro/:livroId` e `GET /reviews/livro/externo/:idExterno`
 
-Retornam as reviews mais recentes primeiro. A rota por usuário popula `livroId` com `titulo`, `autor`, `capaUrl` e `idExterno`; a rota por livro popula `usuarioId` com `username` e `avatarUrl`.
+Retornam as reviews mais recentes primeiro. A rota por usuário popula `livroId` com `titulo`, `autor`, `capaUrl` e `idExterno`; as rotas por livro populam `usuarioId` com `username` e `avatarUrl`. A rota por id externo procura o livro pelo `idExterno` e devolve `[]` quando ele ainda não foi cadastrado.
+
+### `PATCH /reviews/:id`
+
+Corpo: `{ "usuarioId": "<ObjectId>", "nota": 4, "texto": "Atualizado." }` com ao menos um de `nota`/`texto`. Só o autor (`usuarioId` do próprio documento) pode editar: `403` caso contrário; `404` se não existir. Retorna `200` com a review atualizada.
+
+### `DELETE /reviews/:id?usuarioId={ObjectId}`
+
+Remove a própria review. `usuarioId` é obrigatório na query e comparado ao autor. Sucesso: `204`; `403` para outro usuário; `404` se não existir.
 
 ## Listas
 

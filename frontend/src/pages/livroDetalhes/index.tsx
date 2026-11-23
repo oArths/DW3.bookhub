@@ -7,9 +7,11 @@ import {
   addBookToList,
   createReview,
   ensureBook,
+  getReviewsByBook,
   getUserLists,
   STATUS_LABELS,
   type Lista,
+  type Review,
   type StatusLeitura,
 } from "../../services/livros";
 import { useRequireAuth } from "../../hooks/useRequireAuth";
@@ -17,6 +19,8 @@ import { useSavedBooks } from "../../hooks/useSavedBooks";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import ReviewForm from "../../components/ReviewForm";
+import ReviewCard from "../../components/ReviewCard";
+import Pagination from "../../components/Pagination";
 import CollectionForm from "../../components/CollectionForm";
 import { toastSuccess, toastWarn } from "../../utils/toast";
 import { Bookmark } from "lucide-react";
@@ -25,6 +29,8 @@ interface BookDetailsProps {
   book?: Book;
   suggestions?: Book[];
 }
+
+const REVIEWS_PAGE_SIZE = 5;
 
 function StarRating({ rating, showValue = false }: { rating: number; showValue?: boolean }) {
   return (
@@ -136,6 +142,11 @@ export default function LivroDetalhes({
   const [shelfSaving, setShelfSaving] = useState(false);
   const [shelfError, setShelfError] = useState("");
 
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsKey, setReviewsKey] = useState(0);
+
   const missingId = !providedBook && !id;
 
   useEffect(() => {
@@ -170,6 +181,30 @@ export default function LivroDetalhes({
       active = false;
     };
   }, [id, providedBook]);
+
+  // Resenhas do livro: busca pelo id externo, sem precisar que o livro exista no banco.
+  useEffect(() => {
+    if (!book?.id) return;
+
+    let active = true;
+
+    (async () => {
+      setReviewsLoading(true);
+      setReviewsPage(1);
+      try {
+        const data = await getReviewsByBook(book.id);
+        if (active) setReviews(data);
+      } catch {
+        if (active) setReviews([]);
+      } finally {
+        if (active) setReviewsLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [book?.id, reviewsKey]);
 
   if (loading) {
     return <DetailsSkeleton />;
@@ -246,6 +281,13 @@ export default function LivroDetalhes({
     ["ISBN", book.isbn],
     ["Categorias", book.genres.length ? book.genres.join(", ") : "Não informado"],
   ];
+
+  const reviewsPageCount = Math.max(1, Math.ceil(reviews.length / REVIEWS_PAGE_SIZE));
+  const reviewsCurrentPage = Math.min(reviewsPage, reviewsPageCount);
+  const reviewsVisible = reviews.slice(
+    (reviewsCurrentPage - 1) * REVIEWS_PAGE_SIZE,
+    reviewsCurrentPage * REVIEWS_PAGE_SIZE,
+  );
 
   return (
     <div id="topo" className="min-h-screen bg-white font-sans text-slate-900">
@@ -437,6 +479,8 @@ export default function LivroDetalhes({
                       texto: comment,
                     });
                     setUserRating(rating);
+                    setReviewsPage(1);
+                    setReviewsKey((current) => current + 1);
                     return true;
                   } catch {
                     toastWarn("Não foi possível enviar sua avaliação. Tente novamente.");
@@ -444,6 +488,42 @@ export default function LivroDetalhes({
                   }
                 }}
               />
+            </div>
+
+            <div className="md:col-span-2">
+              <h3 className="text-xs font-bold">Resenhas dos leitores</h3>
+              {reviewsLoading ? (
+                <p className="mt-2 text-[11px] text-slate-500">Carregando resenhas...</p>
+              ) : reviews.length === 0 ? (
+                <p className="mt-2 rounded-xl border border-dashed border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">
+                  Ainda não há resenhas para este livro.
+                </p>
+              ) : (
+                <>
+                  <div className="mt-2 flex flex-col gap-3">
+                    {reviewsVisible.map((review) => (
+                      <ReviewCard
+                        key={review._id}
+                        review={review}
+                        onChanged={(atualizada) =>
+                          setReviews((current) =>
+                            current.map((item) => (item._id === atualizada._id ? atualizada : item)),
+                          )
+                        }
+                        onDeleted={(reviewId) =>
+                          setReviews((current) => current.filter((item) => item._id !== reviewId))
+                        }
+                      />
+                    ))}
+                  </div>
+                  <Pagination
+                    page={reviewsCurrentPage}
+                    pageCount={reviewsPageCount}
+                    onChange={setReviewsPage}
+                    label="Paginação das resenhas do livro"
+                  />
+                </>
+              )}
             </div>
           </div>
         </section>

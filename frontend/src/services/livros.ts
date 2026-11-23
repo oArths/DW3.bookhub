@@ -45,14 +45,31 @@ export interface Salvo {
   createdAt: string;
 }
 
+/** Usuário que escreveu a review (populate de `usuarioId`). */
+export interface ReviewUser {
+  _id: string;
+  username: string;
+  avatarUrl?: string;
+}
+
 /** Avaliação escrita pelo usuário. */
 export interface Review {
   _id: string;
-  usuarioId: string;
-  livroId: LivroResumo | null;
+  usuarioId: string | ReviewUser;
+  livroId: string | LivroResumo | null;
   nota: number;
   texto: string;
   createdAt: string;
+}
+
+/** Id do autor da review, aceitando populado ou não. */
+export function reviewUserId(review: Review): string {
+  return typeof review.usuarioId === "string" ? review.usuarioId : review.usuarioId._id;
+}
+
+/** Livro da review quando veio populado. */
+export function reviewBook(review: Review): LivroResumo | null {
+  return review.livroId && typeof review.livroId === "object" ? review.livroId : null;
 }
 
 /** Dados mínimos de um livro para salvar/colecionar/avaliar. */
@@ -163,6 +180,14 @@ export async function getUserReviews(usuarioId: string): Promise<Review[]> {
   return data;
 }
 
+/** Avaliações de um livro (busca pelo id externo, sem exigir cadastro prévio). */
+export async function getReviewsByBook(idExterno: string): Promise<Review[]> {
+  const { data } = await api.get<Review[]>(
+    `/reviews/livro/externo/${encodeURIComponent(idExterno)}`,
+  );
+  return data;
+}
+
 /** Cria uma avaliação de um livro. */
 export async function createReview(payload: {
   usuarioId: string;
@@ -172,4 +197,21 @@ export async function createReview(payload: {
 }): Promise<Review> {
   const { data } = await api.post<Review>("/reviews", payload);
   return data;
+}
+
+/** Edita uma avaliação do próprio usuário. */
+export async function updateReview(
+  reviewId: string,
+  payload: { usuarioId: string; nota?: number; texto?: string },
+): Promise<Review> {
+  const { data } = await api.patch<Review>(`/reviews/${reviewId}`, payload);
+  return data;
+}
+
+/** Remove uma avaliação do próprio usuário. */
+export async function deleteReview(
+  reviewId: string,
+  usuarioId: string,
+): Promise<void> {
+  await api.delete(`/reviews/${reviewId}`, { params: { usuarioId } });
 }

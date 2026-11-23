@@ -3,6 +3,7 @@ import SearchBooks from "../../components/SearchBooks";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import BookCard from "../../components/BookCard";
+import Pagination from "../../components/Pagination";
 import { useSavedBooks } from "../../hooks/useSavedBooks";
 import type { Book } from "../../data/books";
 import {
@@ -103,11 +104,6 @@ export default function Catalogo() {
   }, [activeCategory.subject, sort, page, reloadKey]);
 
   const pageCount = Math.max(1, Math.ceil(total / booksPerPage));
-  const firstVisiblePage = Math.max(1, Math.min(page - 2, pageCount - 4));
-  const visiblePages = Array.from(
-    { length: Math.min(5, pageCount) },
-    (_, index) => firstVisiblePage + index,
-  );
 
   function selectCategory(nextCategory: string) {
     setCategory(nextCategory);
@@ -205,41 +201,13 @@ export default function Catalogo() {
               </p>
             )}
 
-            {pageCount > 1 && (
-              <nav className="flex items-center justify-center gap-1 pt-1" aria-label="Paginação do catálogo">
-                <button
-                  type="button"
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  disabled={page === 1 || loading}
-                  className="rounded px-2 py-1 text-xs text-slate-500 hover:bg-violet-100 disabled:opacity-40"
-                  aria-label="Página anterior"
-                >
-                  ‹
-                </button>
-                {visiblePages.map((pageNumber) => (
-                  <button
-                    key={pageNumber}
-                    type="button"
-                    onClick={() => setPage(pageNumber)}
-                    disabled={loading}
-                    aria-current={page === pageNumber ? "page" : undefined}
-                    className={`min-w-7 rounded px-2 py-1 text-[10px] font-semibold disabled:opacity-40 ${page === pageNumber ? "bg-violet-700 text-white" : "text-slate-500 hover:bg-violet-100"
-                      }`}
-                  >
-                    {pageNumber}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                  disabled={page === pageCount || loading}
-                  className="rounded px-2 py-1 text-xs text-slate-500 hover:bg-violet-100 disabled:opacity-40"
-                  aria-label="Próxima página"
-                >
-                  ›
-                </button>
-              </nav>
-            )}
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              onChange={setPage}
+              disabled={loading}
+              label="Paginação do catálogo"
+            />
           </div>
         </section>
       </main>

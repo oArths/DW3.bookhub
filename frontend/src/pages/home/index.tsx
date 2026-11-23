@@ -6,6 +6,8 @@ import SiteFooter from "../../components/SiteFooter";
 import AvatarPicker from "../../components/AvatarPicker";
 import BookCard from "../../components/BookCard";
 import CollectionForm from "../../components/CollectionForm";
+import Pagination from "../../components/Pagination";
+import ReviewCard from "../../components/ReviewCard";
 import { useSession } from "../../store/session";
 import { useSavedBooks } from "../../hooks/useSavedBooks";
 import { updateUser, type ApiError, type UserInputUpdate } from "../../services/userario";
@@ -35,11 +37,9 @@ const NAV_ITEMS: { key: NavKey; label: string; target: string }[] = [
   { key: "resenhas", label: "Resenhas de livros", target: "resenhas" },
 ];
 
-function formatDate(iso: string): string {
-  const data = new Date(iso);
-  if (Number.isNaN(data.getTime())) return "";
-  return data.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
-}
+const SAVED_PAGE_SIZE = 3;
+const COLLECTIONS_PAGE_SIZE = 6;
+const REVIEWS_PAGE_SIZE = 5;
 
 function NavIcon({ id }: { id: NavKey }) {
   const conteudo = {
@@ -78,19 +78,6 @@ function NavIcon({ id }: { id: NavKey }) {
     >
       {conteudo}
     </svg>
-  );
-}
-
-function Stars({ nota }: { nota: number }) {
-  const valor = Math.max(0, Math.min(5, Math.round(nota)));
-  return (
-    <span className="inline-flex gap-0.5 text-xs" aria-label={`Nota ${valor} de 5`}>
-      {[1, 2, 3, 4, 5].map((estrela) => (
-        <span key={estrela} className={estrela <= valor ? "text-amber-400" : "text-slate-200"} aria-hidden="true">
-          ★
-        </span>
-      ))}
-    </span>
   );
 }
 
@@ -242,6 +229,9 @@ export default function Home() {
   const [dataLoading, setDataLoading] = useState(true);
   const [dataError, setDataError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [savedPage, setSavedPage] = useState(1);
+  const [collectionsPage, setCollectionsPage] = useState(1);
+  const [reviewsPage, setReviewsPage] = useState(1);
   const { isSaved, toggleSaved } = useSavedBooks();
 
   const [editingField, setEditingField] = useState<"nome" | "username" | null>(null);
@@ -302,6 +292,28 @@ export default function Home() {
     }
     return mapa;
   }, [itensListas]);
+
+  // Paginação local: os dados já vieram inteiros do servidor.
+  const savedPageCount = Math.max(1, Math.ceil(livrosSalvos.length / SAVED_PAGE_SIZE));
+  const savedCurrentPage = Math.min(savedPage, savedPageCount);
+  const savedVisible = livrosSalvos.slice(
+    (savedCurrentPage - 1) * SAVED_PAGE_SIZE,
+    savedCurrentPage * SAVED_PAGE_SIZE,
+  );
+
+  const collectionsPageCount = Math.max(1, Math.ceil(listas.length / COLLECTIONS_PAGE_SIZE));
+  const collectionsCurrentPage = Math.min(collectionsPage, collectionsPageCount);
+  const collectionsVisible = listas.slice(
+    (collectionsCurrentPage - 1) * COLLECTIONS_PAGE_SIZE,
+    collectionsCurrentPage * COLLECTIONS_PAGE_SIZE,
+  );
+
+  const reviewsPageCount = Math.max(1, Math.ceil(resenhas.length / REVIEWS_PAGE_SIZE));
+  const reviewsCurrentPage = Math.min(reviewsPage, reviewsPageCount);
+  const reviewsVisible = resenhas.slice(
+    (reviewsCurrentPage - 1) * REVIEWS_PAGE_SIZE,
+    reviewsCurrentPage * REVIEWS_PAGE_SIZE,
+  );
 
   function irParaSecao(item: { key: NavKey; target: string }) {
     setActiveNav(item.key);
@@ -591,7 +603,7 @@ export default function Home() {
                 </EmptyState>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {livrosSalvos.map((salvo) => {
+                  {savedVisible.map((salvo) => {
                     const livro = salvo.livroId;
                     if (!livro) return null;
                     const book = {
@@ -619,6 +631,12 @@ export default function Home() {
                   })}
                 </div>
               )}
+              <Pagination
+                page={savedCurrentPage}
+                pageCount={savedPageCount}
+                onChange={setSavedPage}
+                label="Paginação dos livros salvos"
+              />
             </section>
 
             <section id="colecoes" className="scroll-mt-6">
@@ -655,7 +673,7 @@ export default function Home() {
                 <EmptyState>Você ainda não criou nenhuma coleção.</EmptyState>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {listas.map((lista) => {
+                  {collectionsVisible.map((lista) => {
                     const itens = itensPorLista.get(lista._id) ?? [];
                     const capa = itens.find((item) => item.livroId?.capaUrl)?.livroId;
 
@@ -693,6 +711,12 @@ export default function Home() {
                   })}
                 </div>
               )}
+              <Pagination
+                page={collectionsCurrentPage}
+                pageCount={collectionsPageCount}
+                onChange={setCollectionsPage}
+                label="Paginação das coleções"
+              />
             </section>
 
             <section id="resenhas" className="scroll-mt-6">
@@ -707,32 +731,28 @@ export default function Home() {
                 <EmptyState>Você ainda não escreveu nenhuma resenha.</EmptyState>
               ) : (
                 <div className="flex flex-col gap-3">
-                  {resenhas.map((resenha) => (
-                    <article
+                  {reviewsVisible.map((resenha) => (
+                    <ReviewCard
                       key={resenha._id}
-                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <Link
-                            to={`/livros/${resenha.livroId?.idExterno ?? ""}`}
-                            className="truncate text-xs font-bold text-slate-900 hover:text-violet-700"
-                          >
-                            {resenha.livroId?.titulo ?? "Livro"}
-                          </Link>
-                          <div className="mt-1">
-                            <Stars nota={resenha.nota} />
-                          </div>
-                        </div>
-                        <time className="shrink-0 text-[10px] text-slate-400">{formatDate(resenha.createdAt)}</time>
-                      </div>
-                      {resenha.texto && (
-                        <p className="mt-2 text-[11px] leading-5 text-slate-500">{resenha.texto}</p>
-                      )}
-                    </article>
+                      review={resenha}
+                      onChanged={(atualizada) =>
+                        setResenhas((current) =>
+                          current.map((item) => (item._id === atualizada._id ? atualizada : item)),
+                        )
+                      }
+                      onDeleted={(reviewId) =>
+                        setResenhas((current) => current.filter((item) => item._id !== reviewId))
+                      }
+                    />
                   ))}
                 </div>
               )}
+              <Pagination
+                page={reviewsCurrentPage}
+                pageCount={reviewsPageCount}
+                onChange={setReviewsPage}
+                label="Paginação das resenhas"
+              />
             </section>
           </div>
         </div>

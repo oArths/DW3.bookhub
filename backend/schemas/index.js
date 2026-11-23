@@ -142,6 +142,25 @@ const reviewSchema = z.object({
     .optional(),
 });
 
+// PATCH /reviews/:id
+const atualizarReviewSchema = z
+  .object({
+    usuarioId: objectId,
+    nota: z.coerce
+      .number({ error: 'A nota deve ser um número.' })
+      .int('A nota deve ser um número inteiro.')
+      .min(0, 'A nota deve estar entre 0 e 5.')
+      .max(5, 'A nota deve estar entre 0 e 5.')
+      .optional(),
+    texto: z
+      .string({ error: 'texto inválido.' })
+      .max(2000, 'O texto deve ter no máximo 2000 caracteres.')
+      .optional(),
+  })
+  .refine((dados) => dados.nota !== undefined || dados.texto !== undefined, {
+    message: 'Informe ao menos um campo para atualizar.',
+  });
+
 // POST /listas
 const listaSchema = z.object({
   usuarioId: objectId,
@@ -207,6 +226,7 @@ module.exports = {
   atualizarUsuarioSchema,
   livroSchema,
   reviewSchema,
+  atualizarReviewSchema,
   listaSchema,
   adicionarLivroListaSchema,
   atualizarStatusSchema,

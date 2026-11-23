@@ -11,12 +11,24 @@ export interface ReviewSubmission {
 interface ReviewFormProps {
   /** Retorne `false` para indicar que o envio falhou ou foi bloqueado (ex.: usuário não logado). */
   onSubmit: (review: ReviewSubmission) => boolean | void | Promise<boolean | void>;
+  initialRating?: number;
+  initialComment?: string;
+  title?: string;
+  submitLabel?: string;
+  onSuccess?: () => void;
 }
 
-export default function ReviewForm({ onSubmit }: ReviewFormProps) {
-  const [rating, setRating] = useState(0);
+export default function ReviewForm({
+  onSubmit,
+  initialRating = 0,
+  initialComment = "",
+  title = "Deixe sua avaliação",
+  submitLabel = "Enviar avaliação",
+  onSuccess,
+}: ReviewFormProps) {
+  const [rating, setRating] = useState(initialRating);
   const [hoveredRating, setHoveredRating] = useState(0);
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState(initialComment);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
@@ -45,6 +57,7 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
       }
       setError("");
       setSubmitted(true);
+      onSuccess?.();
     } finally {
       setSending(false);
     }
@@ -54,7 +67,7 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="text-sm font-bold text-slate-900">Deixe sua avaliação</h3>
+      <h3 className="text-sm font-bold text-slate-900">{title}</h3>
       <p className="mt-1 text-xs text-slate-500">Quanto você gostou deste livro?</p>
 
       <fieldset className="mt-3">
@@ -107,7 +120,7 @@ export default function ReviewForm({ onSubmit }: ReviewFormProps) {
           disabled={sending}
           className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-50"
         >
-          {sending ? "Enviando..." : "Enviar avaliação"}
+          {sending ? "Enviando..." : submitLabel}
         </button>
       </div>
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}

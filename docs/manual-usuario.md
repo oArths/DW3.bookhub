@@ -81,7 +81,7 @@ Para adicionar um livro a uma coleção, abra a página dele e use “Adicionar 
 
 ### Detalhes e avaliações
 
-Na página de detalhes, o formulário de avaliação grava a nota e o comentário no MongoDB, vinculados ao seu usuário. As avaliações aparecem em “Resenhas de livros” no perfil.
+Na página de detalhes, o formulário de avaliação grava a nota e o comentário no MongoDB, vinculados ao seu usuário. As resenhas do livro aparecem abaixo, cinco por página; o autor pode editar ou remover suas resenhas ali e no perfil. O perfil também pagina os livros salvos (três por página), as coleções (seis por página) e as resenhas (cinco por página).
 
 ## 3. Ajuda e limitações
 
