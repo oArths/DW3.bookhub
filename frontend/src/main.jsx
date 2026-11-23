@@ -12,6 +12,7 @@ import Home from "./pages/home";
 import LivroDetalhes from "./pages/livroDetalhes";
 import Catalogo from "./pages/catalogo";
 import Colecao from "./pages/colecao";
+import LivrosSalvos from "./pages/livrosSalvos";
 import { ProtectedRoute } from "./route/protectedRoute";
 
 createRoot(document.getElementById("root")).render(
@@ -33,6 +34,7 @@ createRoot(document.getElementById("root")).render(
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
           <Route path="/colecao" element={<Colecao />} />
+          <Route path="/livros-salvos" element={<LivrosSalvos />} />
         </Route>
       </Routes>
       <ToastContainer

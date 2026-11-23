@@ -5,7 +5,6 @@ import SiteFooter from "../../components/SiteFooter";
 import BookCard from "../../components/BookCard";
 import CollectionForm from "../../components/CollectionForm";
 import { useSession } from "../../store/session";
-import { useSavedBooks } from "../../hooks/useSavedBooks";
 import {
   getListBooks,
   getUserLists,
@@ -18,7 +17,6 @@ import { toastSuccess, toastWarn } from "../../utils/toast";
 
 export default function Colecao() {
   const user = useSession((state) => state.user);
-  const { isSaved, toggleSaved } = useSavedBooks();
   const [params, setParams] = useSearchParams();
 
   const [listas, setListas] = useState<Lista[]>([]);
@@ -287,16 +285,10 @@ export default function Colecao() {
                       </span>
                       <BookCard
                         book={book}
-                        saved={isSaved(livro.idExterno)}
-                        onToggleSaved={() => toggleSaved(book)}
+                        action="remove"
+                        actionLabel={`Remover ${livro.titulo} da coleção`}
+                        onAction={() => setRemoving(item)}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setRemoving(item)}
-                        className="mt-1 text-[10px] font-semibold text-red-600 hover:underline"
-                      >
-                        Remover da coleção
-                      </button>
                     </div>
                   );
                 })}

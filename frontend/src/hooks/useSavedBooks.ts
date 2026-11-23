@@ -16,6 +16,7 @@ export function useSavedBooks() {
   const saved = useSavedStore((state) => state.saved);
   const load = useSavedStore((state) => state.load);
   const toggle = useSavedStore((state) => state.toggle);
+  const remove = useSavedStore((state) => state.remove);
 
   useEffect(() => {
     if (user?._id) load(user._id);
@@ -40,5 +41,19 @@ export function useSavedBooks() {
     }
   }
 
-  return { isSaved, toggleSaved };
+  /** Remove um livro dos salvos usando o id interno que a tela já tem. */
+  async function removeSaved(idExterno: string, livroId: string): Promise<boolean> {
+    if (!requireAuth("Você precisa estar logado para remover livros salvos.")) return false;
+    if (!user) return false;
+
+    try {
+      await remove(user._id, idExterno, livroId);
+      return true;
+    } catch {
+      toastWarn("Não foi possível remover o livro dos salvos. Tente novamente.");
+      return false;
+    }
+  }
+
+  return { isSaved, toggleSaved, removeSaved };
 }

@@ -1,4 +1,4 @@
-import { Bookmark } from "lucide-react";
+import { Bookmark, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export interface BookCardBook {
@@ -12,13 +12,24 @@ export interface BookCardBook {
 
 interface BookCardProps {
   book: BookCardBook;
-  saved: boolean;
-  onToggleSaved: () => void;
+  /** "save" mostra o bookmark; "remove" mostra a lixeira. */
+  action: "save" | "remove";
+  /** Bookmark preenchido (usado apenas com action="save"). */
+  active?: boolean;
+  actionLabel: string;
+  onAction: () => void;
 }
 
-export default function BookCard({ book, saved, onToggleSaved }: BookCardProps) {
+export default function BookCard({
+  book,
+  action,
+  active = false,
+  actionLabel,
+  onAction,
+}: BookCardProps) {
   const genre = book.genres?.[0];
   const rating = book.rating && book.rating > 0 ? book.rating.toFixed(1) : "";
+  const isSave = action === "save";
 
   return (
     <article className="flex flex-col overflow-hidden rounded-md border border-slate-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -58,12 +69,23 @@ export default function BookCard({ book, saved, onToggleSaved }: BookCardProps) 
           </Link>
           <button
             type="button"
-            onClick={onToggleSaved}
-            aria-pressed={saved}
-            aria-label={saved ? `Remover ${book.title} dos salvos` : `Salvar ${book.title}`}
-            className="cursor-pointer rounded-md bg-transparent transition-all hover:scale-[102%]"
+            onClick={onAction}
+            aria-pressed={isSave ? active : undefined}
+            aria-label={actionLabel}
+            title={actionLabel}
+            className={`cursor-pointer rounded-md bg-transparent transition-all hover:scale-[102%] ${
+              isSave ? "" : "text-red-600 hover:text-red-700"
+            }`}
           >
-            <Bookmark size={24} className={saved ? "fill-red-600 stroke-red-600" : "stroke-gray-500"} strokeWidth={1.5} />
+            {isSave ? (
+              <Bookmark
+                size={24}
+                className={active ? "fill-red-600 stroke-red-600" : "stroke-gray-500"}
+                strokeWidth={1.5}
+              />
+            ) : (
+              <Trash2 size={22} strokeWidth={1.8} />
+            )}
           </button>
         </div>
       </div>

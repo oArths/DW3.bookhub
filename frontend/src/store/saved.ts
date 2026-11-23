@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import axios from "axios";
 import {
   ensureBook,
   getSavedBooks,
@@ -13,6 +14,7 @@ interface SavedState {
   saved: Record<string, string>;
   load: (userId: string) => Promise<void>;
   toggle: (userId: string, book: LivroInput) => Promise<boolean>;
+  remove: (userId: string, idExterno: string, livroId: string) => Promise<void>;
 }
 
 export const useSavedStore = create<SavedState>()((set, get) => ({
@@ -59,5 +61,24 @@ export const useSavedStore = create<SavedState>()((set, get) => ({
       set((state) => ({ saved: { ...state.saved, [book.id]: livro._id } }));
     }
     return true;
+  },
+
+  async remove(userId, idExterno, livroId) {
+    try {
+      await unsaveBook(userId, livroId);
+    } catch (error) {
+      // Já não estava salvo: o estado local também deve sair.
+      const naoEstavaSalvo =
+        axios.isAxiosError(error) && error.response?.status === 404;
+      if (!naoEstavaSalvo) throw error;
+    }
+
+    if (get().userId === userId) {
+      set((state) => {
+        const saved = { ...state.saved };
+        delete saved[idExterno];
+        return { saved };
+      });
+    }
   },
 }));

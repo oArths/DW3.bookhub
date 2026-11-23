@@ -587,9 +587,14 @@ export default function Home() {
                       : `${livrosSalvos.length} ${livrosSalvos.length === 1 ? "livro salvo" : "livros salvos"} na sua estante.`}
                   </p>
                 </div>
-                <Link to="/catalogo" className="shrink-0 text-[10px] font-semibold text-violet-700 hover:underline">
-                  Explorar catálogo →
-                </Link>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Link to="/livros-salvos" className="text-[10px] font-semibold text-violet-700 hover:underline">
+                    Ver todos →
+                  </Link>
+                  <Link to="/catalogo" className="text-[10px] font-semibold text-violet-700 hover:underline">
+                    Explorar catálogo →
+                  </Link>
+                </div>
               </div>
 
               {dataLoading ? (
@@ -617,8 +622,10 @@ export default function Home() {
                       <BookCard
                         key={salvo._id}
                         book={book}
-                        saved={isSaved(livro.idExterno)}
-                        onToggleSaved={async () => {
+                        action="save"
+                        active={isSaved(livro.idExterno)}
+                        actionLabel={isSaved(livro.idExterno) ? `Remover ${livro.titulo} dos salvos` : `Salvar ${livro.titulo}`}
+                        onAction={async () => {
                           const saved = await toggleSaved(book);
                           if (saved === false) {
                             setLivrosSalvos((current) =>

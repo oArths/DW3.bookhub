@@ -189,8 +189,10 @@ export default function Catalogo() {
                     <BookCard
                       key={book.id}
                       book={book}
-                      saved={isSaved(book.id)}
-                      onToggleSaved={() => toggleSaved(book)}
+                      action="save"
+                      active={isSaved(book.id)}
+                      actionLabel={isSaved(book.id) ? `Remover ${book.title} dos salvos` : `Salvar ${book.title}`}
+                      onAction={() => toggleSaved(book)}
                     />
                   ))}
             </div>

@@ -71,7 +71,7 @@ O código expira em uma hora e há intervalo mínimo de um minuto para solicitar
 
 ### Livros salvos
 
-No catálogo, na página do livro e na página de perfil, o ícone de marcador salva ou remove um livro dos seus salvos. O estado fica gravado no MongoDB, vinculado ao seu usuário, e aparece em “Livros salvos” no perfil.
+No catálogo, na página do livro e na página de perfil, o ícone de marcador salva ou remove um livro dos seus salvos. O estado fica gravado no MongoDB, vinculado ao seu usuário. A tela `/livros-salvos` (também acessível pelo cabeçalho) lista todos os salvos com busca, ordenação e remoção pela lixeira de cada card; remover dos salvos não altera suas coleções.
 
 ### Minha estante e coleções
 

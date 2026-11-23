@@ -14,6 +14,7 @@ export default function SiteHeader() {
         </Link>
         <nav className="hidden items-center gap-5 text-xs text-slate-500 sm:flex" aria-label="Navegação principal">
           <Link to="/catalogo" className="hover:text-violet-700">Início</Link>
+          <Link to={user ? "/livros-salvos" : "/login"} className="hover:text-violet-700">Livros salvos</Link>
           <Link to={user ? "/colecao" : "/login"} className="hover:text-violet-700">Minha Estante</Link>
         </nav>
         <SearchBooks className="hidden w-48 sm:block" />
