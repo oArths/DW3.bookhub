@@ -80,7 +80,7 @@ export default function ReviewCard({ review, onChanged, onDeleted }: ReviewCardP
             className="h-9 w-9 shrink-0 rounded-full border border-slate-200 bg-white object-cover"
           />
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-1.5">
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-slate-900">{nome}</p>
                 {book && (
@@ -114,7 +114,7 @@ export default function ReviewCard({ review, onChanged, onDeleted }: ReviewCardP
                 )}
               </div>
             </div>
-            <div className="mt-1">
+            <div >
               <Stars nota={review.nota} />
             </div>
             {review.texto && (
