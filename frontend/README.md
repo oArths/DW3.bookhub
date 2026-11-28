@@ -18,27 +18,27 @@ npm run dev
 
 O Vite normalmente disponibiliza o site em `http://localhost:5173`.
 
+Para testar a compilação de produção e visualização:
+
 ```bash
 npm run build
 npm run preview
 npm run lint
 ```
 
-O proxy `/api` configurado em `vite.config.js` não é usado pelo cliente Axios atual, cuja URL base é `http://localhost:3000`. Não há `.env.example` no repositório.
+O proxy `/api` configurado em `vite.config.js` não é usado pelo cliente Axios atual, cuja URL base é `http://localhost:3000`.
 
 ## Organização
 
 ```text
 src/                    Aplicação React
-src/pages/              Telas da aplicação
-src/services/           Serviços BookHub e Open Library
-src/store/              Estado persistido no navegador
+src/components/         Componentes reutilizáveis (cabeçalho, rodapé, cards, modais, formulários)
+src/pages/              Telas da aplicação (Catálogo, Detalhes, Coleção, Salvos, Home/Perfil, Auth)
+src/services/           Serviços de comunicação (BookHub API e Open Library API)
+src/store/              Estado persistido e gerenciamento de sessão (Zustand)
+src/utils/              Utilitários de validação e notificações (Toast)
 public/bookhub/         Páginas e recursos estáticos
 vite.config.js          Configuração do Vite
 ```
 
-Para os passos de uso, consulte o [manual](../docs/manual-usuario.md). Para o contrato dos endpoints, consulte [API](../docs/api.md).
-
-## Limitações conhecidas
-
-O arquivo `src/main.jsx` importa `./components/BookCard.example`, que não existe atualmente. Por isso, `npm run build` falha até que essa importação/componente seja corrigida.
+Para os passos de uso, consulte o [Manual de utilização](../docs/manual-usuario.md). Para o contrato dos endpoints, consulte a [Especificação da API](../docs/api.md).
