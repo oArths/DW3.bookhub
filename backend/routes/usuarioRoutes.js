@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const Usuario = require('../models/Usuario');
-const resend = require("../config/resend");
+const { getResend } = require("../config/resend");
 const crypto = require("crypto");
 const {
   validarCorpo,
@@ -117,7 +117,7 @@ router.post('/forgot-password', validarCorpo(esqueciSenhaSchema), async (req, re
     await usuario.save();
 
 
-    await resend.emails.send({
+    await getResend().emails.send({
       from:
         process.env.RESEND_FROM_EMAIL ||
         "BookHub <onboarding@resend.dev>",
@@ -284,6 +284,11 @@ router.post('/forgot-password', validarCorpo(esqueciSenhaSchema), async (req, re
     });
 
   } catch (erro) {
+    if (erro.message === "RESEND_API_KEY não configurada.") {
+      return res.status(503).json({
+        erro: "O serviço de recuperação de senha está temporariamente indisponível.",
+      });
+    }
     res.status(500).json({ erro: erro.message });
   }
 });
